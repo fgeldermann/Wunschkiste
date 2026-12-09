@@ -2,7 +2,7 @@
 import {
   sb, esc, safeUrl, render, toast, fehlerText, datumLang, datumKurz, zeitpunkt,
   STUFEN, BEWERTUNG, EVENT_TYPEN, icon, eventBild, wunschBild, kindIndex,
-} from './ui.js?v=202612091646';
+} from './ui.js?v=202612091855';
 
 let fam = null;         // { family_id, display_name }
 let kinder = [];

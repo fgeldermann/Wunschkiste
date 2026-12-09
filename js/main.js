@@ -1,7 +1,7 @@
 // Einstieg: entscheidet anhand der Adresse, welche Seite gezeigt wird
-import { render, icon } from './ui.js?v=202612091646';
-import * as gifter from './gifter.js?v=202612091646';
-import * as admin from './admin.js?v=202612091646';
+import { render, icon } from './ui.js?v=202612091855';
+import * as gifter from './gifter.js?v=202612091855';
+import * as admin from './admin.js?v=202612091855';
 
 function willkommen() {
   render(`
@@ -23,7 +23,7 @@ function route() {
   if (!gifter.hatLink()) return willkommen();
   if (a === 'event' && b) return gifter.event(b);
   if (a === 'wunsch' && b && c) return gifter.wunsch(b, c);
-  if (a === 'idee') return gifter.idee(b);
+  if (a === 'idee') return gifter.idee(b, c);
   return gifter.start();
 }
 

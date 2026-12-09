@@ -2,7 +2,7 @@
 import {
   sb, esc, safeUrl, render, toast, fehlerText, datumLang, STUFEN, STUFEN_ERKLAERT, BEWERTUNG,
   icon, eventBild, wunschBild, kindIndex,
-} from './ui.js?v=202612091646';
+} from './ui.js?v=202612091855';
 
 const LS_TOKEN = 'wk_token', LS_NAME = 'wk_name', LS_DEVICE = 'wk_device';
 
@@ -168,7 +168,7 @@ export async function event(id) {
     <div class="stack">
       ${liste.map((w) => wunschKarte(e, w)).join('') || '<p class="leise">Hier gibt es noch keine Wünsche.</p>'}
     </div>
-    <a class="knopf zweit breit" href="#/idee/${e.id}">Eigene Idee für dieses Event</a>`);
+    <a class="knopf zweit breit" href="#/idee/${e.id}/${kind || ''}">Eigene Idee für dieses Event</a>`);
 
   document.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => {
     aktivesKind[id] = b.dataset.kind;
@@ -236,7 +236,7 @@ export async function wunsch(eventId, wunschId) {
 }
 
 // ---------- Idee vorschlagen ----------
-export async function idee(vorEvent) {
+export async function idee(vorEvent, vorKind) {
   if (!(await sicherAngemeldet())) return;
   let evs, meine;
   try {
@@ -248,6 +248,7 @@ export async function idee(vorEvent) {
   if (!evs.length) { location.hash = '#/start'; return; }
 
   const kinder = [...new Map(evs.flatMap((e) => e.children).map((k) => [k.id, k])).values()];
+  const startKind = kinder.some((k) => k.id === vorKind) ? vorKind : kinder[0]?.id;
 
   const liste = meine.map((i) => {
     let zeile;
@@ -271,7 +272,7 @@ export async function idee(vorEvent) {
       <div class="feldgruppe">
         <div class="titel" id="fuerWen">Für wen?</div>
         <div class="wahlen" role="radiogroup" aria-labelledby="fuerWen">
-          ${kinder.map((k, i) => `<label class="wahl"><input type="radio" name="kind" value="${k.id}" ${i === 0 ? 'checked' : ''}>${esc(k.name)}</label>`).join('')}
+          ${kinder.map((k) => `<label class="wahl"><input type="radio" name="kind" value="${k.id}" ${k.id === startKind ? 'checked' : ''}>${esc(k.name)}</label>`).join('')}
         </div>
       </div>
       <div class="feldgruppe">
@@ -313,6 +314,6 @@ export async function idee(vorEvent) {
     });
     if (error) { btn.disabled = false; return toast(fehlerText(error), true); }
     toast('Danke! Deine Idee ist angekommen.');
-    idee(vorEvent);
+    idee(vorEvent, vorKind);
   });
 }
