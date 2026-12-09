@@ -172,7 +172,7 @@ revoke all on all tables in schema public from anon;
 -- ---------------------------------------------------------------------
 create or replace function is_family_admin(fid uuid)
 returns boolean
-language sql stable security definer set search_path = public
+language sql stable security definer set search_path = public, extensions
 as $$
   select exists (
     select 1 from family_admins
@@ -218,7 +218,7 @@ create policy admin_all on ideas          for all using (is_family_admin(family_
 -- Token prüfen, Gerät und "zuletzt gesehen" erfassen; liefert die Person
 create or replace function gifter_login(p_token text, p_device text)
 returns table (gifter_id uuid, family_id uuid, name text)
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 #variable_conflict use_column
 declare g gifters;
@@ -246,7 +246,7 @@ $$;
 -- Interne Hilfe: Token → Person (oder Fehler)
 create or replace function gifter_from_token(p_token text)
 returns gifters
-language plpgsql stable security definer set search_path = public
+language plpgsql stable security definer set search_path = public, extensions
 as $$
 declare g gifters;
 begin
@@ -260,7 +260,7 @@ $$;
 -- Alle kommenden Events der Familie mit ihren Wünschen und Reservierungen
 create or replace function gifter_events(p_token text)
 returns jsonb
-language plpgsql stable security definer set search_path = public
+language plpgsql stable security definer set search_path = public, extensions
 as $$
 declare g gifters := gifter_from_token(p_token);
 begin
@@ -290,7 +290,7 @@ $$;
 -- Wunsch reservieren
 create or replace function gifter_reserve(p_token text, p_wish uuid)
 returns void
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare g gifters := gifter_from_token(p_token);
 begin
@@ -309,7 +309,7 @@ $$;
 -- Eigene Reservierung lösen
 create or replace function gifter_release(p_token text, p_wish uuid)
 returns void
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare g gifters := gifter_from_token(p_token);
 begin
@@ -324,7 +324,7 @@ create or replace function gifter_submit_idea(
   p_token text, p_child uuid, p_event uuid, p_title text,
   p_url text default null, p_note text default null, p_wants_to_give boolean default true)
 returns uuid
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare g gifters := gifter_from_token(p_token); new_id uuid;
 begin
@@ -341,7 +341,7 @@ $$;
 -- Eigene Ideen mit Bewertung (andere Schenkende sehen sie nicht)
 create or replace function gifter_my_ideas(p_token text)
 returns jsonb
-language plpgsql stable security definer set search_path = public
+language plpgsql stable security definer set search_path = public, extensions
 as $$
 declare g gifters := gifter_from_token(p_token);
 begin
@@ -369,7 +369,7 @@ grant execute on function gifter_my_ideas(text)               to anon, authentic
 -- ---------------------------------------------------------------------
 create or replace function admin_rate_idea(p_idea uuid, p_rating idea_rating, p_comment text default null)
 returns void
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare i ideas; new_wish uuid;
 begin

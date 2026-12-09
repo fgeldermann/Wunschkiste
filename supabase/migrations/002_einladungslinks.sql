@@ -13,7 +13,7 @@ alter table gifters add column if not exists token_plain text;
 -- Neue Person einladen: erzeugt den Link-Schlüssel und gibt ihn zurück
 create or replace function admin_create_gifter(p_family uuid, p_name text, p_role text default null)
 returns text
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare tok text := encode(gen_random_bytes(16), 'hex');
 begin
@@ -29,7 +29,7 @@ $$;
 -- Neuen Link erzeugen: der alte wird sofort ungültig, Geräteliste wird geleert
 create or replace function admin_new_link(p_gifter uuid)
 returns text
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare tok text := encode(gen_random_bytes(16), 'hex'); fam uuid;
 begin
