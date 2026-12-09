@@ -28,4 +28,14 @@ function route() {
 }
 
 window.addEventListener('hashchange', route);
+
+// Tippt man auf einen Link zur Seite, auf der man schon ist, wird sie neu geladen
+// (sonst passiert nichts, weil sich die Adresse nicht ändert)
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#/"]');
+  if (a && a.getAttribute('href') === location.hash) {
+    e.preventDefault();
+    route();
+  }
+});
 route();
