@@ -526,21 +526,22 @@ async function ideen() {
     .select('*, gifters(name), children(first_name), events(title)')
     .order('created_at', { ascending: false });
   if (error) throw error;
-  const offen = data.filter((i) => !i.rating);
-  const erledigt = data.filter((i) => i.rating);
+  // "Vielleicht" bleibt offen, damit ihr später noch entscheiden könnt
+  const offen = data.filter((i) => !i.rating || i.rating === 'vielleicht');
+  const erledigt = data.filter((i) => i.rating && i.rating !== 'vielleicht');
 
   const offenKarte = (i) => `
     <form class="karte" data-idee="${i.id}">
-      <p class="leise klein">${esc(i.gifters?.name)} · für ${esc(i.children?.first_name)}${i.events ? ' · ' + esc(i.events.title) : ''}</p>
+      <div class="row between"><p class="leise klein">${esc(i.gifters?.name)} · für ${esc(i.children?.first_name)}${i.events ? ' · ' + esc(i.events.title) : ''}</p>${i.rating === 'vielleicht' ? '<span class="pill vielleicht">Vielleicht</span>' : ''}</div>
       <h2>${esc(i.title)}</h2>
       ${i.note ? `<p>„${esc(i.note)}“</p>` : ''}
       ${safeUrl(i.url) ? `<a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer" class="klein">Link ansehen</a>` : ''}
       <p class="klein" style="font-weight:700;color:${i.wants_to_give ? '#1F5E45' : '#4D5663'}">${i.wants_to_give ? 'Möchte es selbst schenken' : 'Nur als Vorschlag'}</p>
       <div class="wahlen zwei" role="radiogroup" aria-label="Bewertung">
-        ${Object.entries(BEWERTUNG).map(([k, v]) => `<label class="wahl"><input type="radio" name="bewertung" value="${k}" required>${esc(v)}</label>`).join('')}
+        ${Object.entries(BEWERTUNG).map(([k, v]) => `<label class="wahl"><input type="radio" name="bewertung" value="${k}" required ${i.rating === k ? 'checked' : ''}>${esc(v)}</label>`).join('')}
       </div>
       <label class="feldgruppe"><span class="leise klein">Kommentar an ${esc(i.gifters?.name)} (optional)</span>
-        <input name="kommentar" class="feld" maxlength="200"></label>
+        <input name="kommentar" class="feld" maxlength="200" value="${esc(i.admin_comment || '')}"></label>
       <button class="knopf" type="submit">Bewertung speichern</button>
     </form>`;
 
