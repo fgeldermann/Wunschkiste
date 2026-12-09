@@ -8,6 +8,7 @@ Datenmodell für Supabase, passend zum Anforderungsdokument (MVP).
 | --- | --- |
 | `../supabase/schema.sql` | Tabellen, Sicherheitsregeln, Funktionen für Schenkende und Admins, privater Bilder-Speicher |
 | `../supabase/seed.sql` | Startdaten: Familie, Noah und Jonah, Event Ostern 2027, Florian und Anna als Admins |
+| `../supabase/migrations/002_einladungslinks.sql` | Ergänzung: Personen einladen und Links erzeugen (nach `schema.sql` und `seed.sql` ausführen) |
 
 ## Einrichten (ca. 15 Minuten)
 
@@ -35,7 +36,7 @@ where u.email = 'annas@adresse.de';
 
 - **Wunschpool:** Jeder Wunsch gehört zu einem Kind. `event_id` leer heißt „offen“, gesetzt heißt „im Event“, eine aktive Reservierung heißt „reserviert“, `gifted_at` heißt „verschenkt“.
 - **Reservierungen** werden beim Lösen nicht gelöscht, sondern bekommen `released_at`. So bleibt der Verlauf für das spätere Aktivitätsprotokoll erhalten. Pro Wunsch ist nur eine aktive Reservierung möglich.
-- **Schenkende** haben kein Supabase-Konto. Die App ruft für sie nur die Funktionen `gifter_login`, `gifter_events`, `gifter_reserve`, `gifter_release`, `gifter_submit_idea` und `gifter_my_ideas` mit ihrem Link-Token auf. In der Datenbank steht nur der Hash des Tokens.
+- **Schenkende** haben kein Supabase-Konto. Die App ruft für sie nur die Funktionen `gifter_login`, `gifter_events`, `gifter_reserve`, `gifter_release`, `gifter_submit_idea` und `gifter_my_ideas` mit ihrem Link-Token auf. Geprüft wird über den Hash des Tokens. Zusätzlich liegt der Link im Klartext in `token_plain`, damit ihr ihn später erneut teilen könnt; lesen können ihn nur Admins.
 - **Admins** dürfen über Row Level Security alles in ihrer Familie. `admin_rate_idea` bewertet eine Idee; bei „gut“ wird sie automatisch zum Wunsch und, falls gewünscht, für die einreichende Person reserviert.
 - **Kontrollzentrum:** Die Ansicht `gifter_overview` liefert pro Person den Status, „zuletzt gesehen“, aktive Reservierungen, offene Ideen und die Anzahl Geräte.
 
