@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612091855';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612091900';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -9,25 +9,86 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
 
 // Nur echte Web-Adressen als Link oder Bild zulassen
 export const safeUrl = (u) => {
+  let t = String(u || '').trim();
+  // "www.shop.de/…" ohne https:// ergänzen
+  if (t && !/^[a-z][a-z0-9+.-]*:/i.test(t) && /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(t)) t = 'https://' + t;
   try {
-    const url = new URL(String(u || '').trim());
+    const url = new URL(t);
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
   } catch { return ''; }
 };
 
+// Lade-Hinweis: erscheint nur, wenn das Laden spürbar dauert
+let ladeTimer;
+export function ladeStart() {
+  clearTimeout(ladeTimer);
+  ladeTimer = setTimeout(() => {
+    document.body.classList.add('laedt');
+    document.getElementById('app').setAttribute('aria-busy', 'true');
+  }, 150);
+}
+function ladeEnde() {
+  clearTimeout(ladeTimer);
+  document.body.classList.remove('laedt');
+  document.getElementById('app').removeAttribute('aria-busy');
+}
+
 export function render(html) {
+  ladeEnde();
   document.getElementById('app').innerHTML = html;
   window.scrollTo(0, 0);
 }
 
 let toastTimer;
-export function toast(msg, fehler = false) {
+// aktion: { text, fn } – z. B. "Rückgängig"
+export function toast(msg, fehler = false, aktion = null) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
+  t.innerHTML = '';
+  const span = document.createElement('span');
+  span.textContent = msg;
+  t.appendChild(span);
+  if (aktion) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-aktion';
+    b.textContent = aktion.text;
+    b.onclick = () => { t.classList.remove('zeigen'); aktion.fn(); };
+    t.appendChild(b);
+  }
   t.classList.toggle('fehler', fehler);
   t.classList.add('zeigen');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('zeigen'), 3200);
+  toastTimer = setTimeout(() => t.classList.remove('zeigen'), aktion ? 6000 : 3200);
+}
+
+// Fehlerseite mit Weg nach vorn
+export function fehlerSeite(e, startHref) {
+  render(`
+    <div class="karte stack" style="margin-top:32px">
+      <h1>Das hat gerade nicht geklappt</h1>
+      <p class="leise">Vielleicht ist die Internetverbindung kurz weg. Versuch es gleich noch einmal.</p>
+      <p class="leise klein">${esc(fehlerText(e))}</p>
+      <button class="knopf gross" type="button" id="nochmal">Nochmal versuchen</button>
+      <a class="knopf zweit breit" href="${startHref}">Zur Startseite</a>
+    </div>`);
+  document.getElementById('nochmal').onclick = () => {
+    ladeStart();
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  };
+}
+
+// Fehler im Formular direkt über dem Speichern-Knopf zeigen (bleibt stehen)
+export function formFehler(form, msg) {
+  let box = form.querySelector('.form-fehler');
+  if (!msg) { if (box) box.remove(); return; }
+  if (!box) {
+    box = document.createElement('p');
+    box.className = 'hinweis rot form-fehler';
+    box.setAttribute('role', 'alert');
+    const ziel = form.querySelector('button[type=submit]');
+    form.insertBefore(box, ziel);
+  }
+  box.textContent = msg;
 }
 
 // Fehlertext aus Supabase lesbar machen

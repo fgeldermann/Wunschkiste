@@ -1,8 +1,8 @@
 // Ansicht für Schenkende: Zugang nur über den persönlichen Link
 import {
-  sb, esc, safeUrl, render, toast, fehlerText, datumLang, STUFEN, STUFEN_ERKLAERT, BEWERTUNG,
-  icon, eventBild, wunschBild, kindIndex,
-} from './ui.js?v=202612091855';
+  sb, esc, safeUrl, render, toast, fehlerText, fehlerSeite, datumLang, STUFEN, STUFEN_ERKLAERT, BEWERTUNG,
+  icon, eventBild, wunschBild, kindIndex, formFehler,
+} from './ui.js?v=202612091900';
 
 const LS_TOKEN = 'wk_token', LS_NAME = 'wk_name', LS_DEVICE = 'wk_device';
 
@@ -83,10 +83,11 @@ const zurueck = (href, text) => `<a class="zurueck" href="${href}">${icon.zuruec
 export async function start() {
   if (!(await sicherAngemeldet())) return;
   let evs;
-  try { evs = await ladeEvents(true); } catch (e) { return render(`<p class="hinweis rot">${esc(fehlerText(e))}</p>`); }
+  try { evs = await ladeEvents(true); } catch (e) { return fehlerSeite(e, '#/start'); }
 
   const kinderNamen = [...new Map(evs.flatMap((e) => e.children).map((k) => [k.id, k.name])).values()];
-  const meine = evs.flatMap((e) => e.wishes).filter((w) => w.reserved_by_me).length;
+  const meine = evs.flatMap((e) => e.wishes.filter((w) => w.reserved_by_me).map((w) => ({ e, w })));
+  const kindName = (e, id) => e.children.find((k) => k.id === id)?.name || '';
 
   const karten = evs.map((e) => {
     const frei = e.wishes.filter((w) => !w.reserved_by).length;
@@ -112,12 +113,21 @@ export async function start() {
     </div>
     <div class="stack">
       <div class="label">Anstehende Events</div>
-      ${karten || '<p class="leise">Gerade steht kein Event an.</p>'}
+      ${karten || '<div class="karte"><p>Gerade steht kein Event an.</p><p class="leise klein">Sobald Florian und Anna ein neues Event anlegen, erscheint es hier. Du kannst diese Seite einfach wieder öffnen.</p></div>'}
     </div>
-    <div class="stack" style="margin-top:8px">
-      ${evs.length ? '<a class="knopf gross" href="#/idee">Eigene Idee vorschlagen</a>' : ''}
-      ${meine ? `<p class="leise klein" style="text-align:center">Du hast ${meine} ${meine === 1 ? 'Geschenk' : 'Geschenke'} reserviert.</p>` : ''}
-    </div>`);
+    ${meine.length ? `
+    <div class="stack">
+      <div class="label">Meine Reservierungen</div>
+      ${meine.map(({ e, w }) => `
+        <a class="karte wunsch eigen" href="#/wunsch/${e.id}/${w.id}">
+          ${wunschBild(w)}
+          <div class="wunsch-text">
+            <div class="wunsch-titel"><span>${esc(w.title)}</span></div>
+            <p class="leise klein">Für ${esc(kindName(e, w.child_id))} · ${esc(e.title)}</p>
+          </div>
+        </a>`).join('')}
+    </div>` : ''}
+    ${evs.length ? '<a class="knopf gross" href="#/idee">Eigene Idee vorschlagen</a>' : ''}`);
 }
 
 // ---------- Event mit Wünschen ----------
@@ -140,7 +150,7 @@ function wunschKarte(e, w) {
 export async function event(id) {
   if (!(await sicherAngemeldet())) return;
   let evs;
-  try { evs = await ladeEvents(); } catch (e) { return render(`<p class="hinweis rot">${esc(fehlerText(e))}</p>`); }
+  try { evs = await ladeEvents(); } catch (e) { return fehlerSeite(e, '#/start'); }
   const e = evs.find((x) => x.id === id);
   if (!e) { location.hash = '#/start'; return; }
 
@@ -149,10 +159,10 @@ export async function event(id) {
   const liste = e.wishes.filter((w) => w.child_id === kind);
 
   const tabs = e.children.length > 1 ? `
-    <div class="tabs" role="tablist">
+    <div class="tabs" role="group" aria-label="Kind auswählen">
       ${e.children.map((k) => {
         const n = e.wishes.filter((w) => w.child_id === k.id).length;
-        return `<button role="tab" aria-selected="${k.id === kind}" class="${k.id === kind ? 'aktiv' : ''}" data-kind="${k.id}">${esc(k.name)} · ${n}</button>`;
+        return `<button type="button" aria-pressed="${k.id === kind}" class="${k.id === kind ? 'aktiv' : ''}" data-kind="${k.id}">${esc(k.name)} · ${n}</button>`;
       }).join('')}
     </div>` : '';
 
@@ -166,7 +176,7 @@ export async function event(id) {
     </div>
     ${tabs}
     <div class="stack">
-      ${liste.map((w) => wunschKarte(e, w)).join('') || '<p class="leise">Hier gibt es noch keine Wünsche.</p>'}
+      ${liste.map((w) => wunschKarte(e, w)).join('') || '<div class="karte"><p>Hier stehen noch keine Wünsche.</p><p class="leise klein">Du hast eine Idee? Schlag sie Florian und Anna vor.</p></div>'}
     </div>
     <a class="knopf zweit breit" href="#/idee/${e.id}/${kind || ''}">Eigene Idee für dieses Event</a>`);
 
@@ -180,7 +190,7 @@ export async function event(id) {
 export async function wunsch(eventId, wunschId) {
   if (!(await sicherAngemeldet())) return;
   let evs;
-  try { evs = await ladeEvents(); } catch (e) { return render(`<p class="hinweis rot">${esc(fehlerText(e))}</p>`); }
+  try { evs = await ladeEvents(); } catch (e) { return fehlerSeite(e, '#/start'); }
   const e = evs.find((x) => x.id === eventId);
   const w = e && e.wishes.find((x) => x.id === wunschId);
   if (!w) { location.hash = '#/start'; return; }
@@ -218,6 +228,7 @@ export async function wunsch(eventId, wunschId) {
   const r = document.getElementById('reservieren');
   if (r) r.addEventListener('click', async () => {
     r.disabled = true;
+    r.textContent = 'Wird reserviert …';
     const { error } = await sb.rpc('gifter_reserve', { p_token: token(), p_wish: w.id });
     if (error) { toast(fehlerText(error), true); r.disabled = false; await ladeEvents(true); return wunsch(eventId, wunschId); }
     toast('Reserviert – danke!');
@@ -226,12 +237,21 @@ export async function wunsch(eventId, wunschId) {
   });
   const l = document.getElementById('loesen');
   if (l) l.addEventListener('click', async () => {
-    if (!confirm('Reservierung wirklich lösen? Dann können andere das Geschenk wieder auswählen.')) return;
+    l.disabled = true;
     const { error } = await sb.rpc('gifter_release', { p_token: token(), p_wish: w.id });
-    if (error) return toast(fehlerText(error), true);
-    toast('Reservierung gelöst');
+    if (error) { l.disabled = false; return toast(fehlerText(error), true); }
     await ladeEvents(true);
     wunsch(eventId, wunschId);
+    toast('Reservierung gelöst', false, {
+      text: 'Rückgängig',
+      fn: async () => {
+        const res = await sb.rpc('gifter_reserve', { p_token: token(), p_wish: w.id });
+        if (res.error) return toast(fehlerText(res.error), true);
+        await ladeEvents(true);
+        wunsch(eventId, wunschId);
+        toast('Wieder für dich reserviert');
+      },
+    });
   });
 }
 
@@ -244,7 +264,7 @@ export async function idee(vorEvent, vorKind) {
     const res = await sb.rpc('gifter_my_ideas', { p_token: token() });
     if (res.error) throw res.error;
     meine = res.data || [];
-  } catch (e) { return render(`<p class="hinweis rot">${esc(fehlerText(e))}</p>`); }
+  } catch (e) { return fehlerSeite(e, '#/start'); }
   if (!evs.length) { location.hash = '#/start'; return; }
 
   const kinder = [...new Map(evs.flatMap((e) => e.children).map((k) => [k.id, k])).values()];
@@ -287,7 +307,7 @@ export async function idee(vorEvent, vorKind) {
       </div>
       <div class="feldgruppe">
         <label for="link">Link zum Shop <span class="leise" style="font-weight:600">(optional)</span></label>
-        <input id="link" name="link" class="feld" type="url" inputmode="url" placeholder="https://…">
+        <input id="link" name="link" class="feld" type="text" inputmode="url" autocomplete="off" placeholder="z. B. www.shop.de/…">
       </div>
       <div class="feldgruppe">
         <label for="notiz">Notiz <span class="leise" style="font-weight:600">(optional)</span></label>
@@ -303,6 +323,7 @@ export async function idee(vorEvent, vorKind) {
     const f = new FormData(ev.target);
     const btn = ev.target.querySelector('button[type=submit]');
     btn.disabled = true;
+    btn.textContent = 'Wird gesendet …';
     const { error } = await sb.rpc('gifter_submit_idea', {
       p_token: token(),
       p_child: f.get('kind'),
@@ -312,7 +333,7 @@ export async function idee(vorEvent, vorKind) {
       p_note: String(f.get('notiz') || '').trim() || null,
       p_wants_to_give: f.get('selbst') === 'on',
     });
-    if (error) { btn.disabled = false; return toast(fehlerText(error), true); }
+    if (error) { btn.disabled = false; btn.textContent = 'Idee senden'; return formFehler(ev.target, `Das hat nicht geklappt: ${fehlerText(error)} Deine Eingaben sind noch da – bitte nochmal senden.`); }
     toast('Danke! Deine Idee ist angekommen.');
     idee(vorEvent, vorKind);
   });

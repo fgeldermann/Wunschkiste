@@ -3,7 +3,7 @@
   "short_name": "Wunschkiste",
   "description": "Geschenkwünsche für Noah und Jonah",
   "lang": "de",
-  "start_url": "./#/start",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F6F3EA",

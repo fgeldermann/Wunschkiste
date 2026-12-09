@@ -1,8 +1,8 @@
 // Admin-Bereich für Florian und Anna
 import {
-  sb, esc, safeUrl, render, toast, fehlerText, datumLang, datumKurz, zeitpunkt,
+  sb, esc, safeUrl, render, toast, fehlerText, fehlerSeite, formFehler, datumLang, datumKurz, zeitpunkt,
   STUFEN, BEWERTUNG, EVENT_TYPEN, icon, eventBild, wunschBild, kindIndex,
-} from './ui.js?v=202612091855';
+} from './ui.js?v=202612091900';
 
 let fam = null;         // { family_id, display_name }
 let kinder = [];
@@ -94,8 +94,7 @@ export async function route(teil, id) {
     if (teil === 'ideen') return await ideen();
     return await wuensche();
   } catch (e) {
-    render(`${await nav('')}<p class="hinweis rot">${esc(fehlerText(e))}</p>`);
-    navEvents();
+    fehlerSeite(e, '#/admin/wuensche');
   }
 }
 
@@ -137,9 +136,9 @@ async function wuensche() {
 
   render(`
     ${await nav('wuensche')}
-    ${kinder.length > 1 ? `<div class="tabs" role="tablist">${kinder.map((k) => `<button role="tab" aria-selected="${k.id === gewaehltesKind}" class="${k.id === gewaehltesKind ? 'aktiv' : ''}" data-kind="${k.id}">${esc(k.first_name)}</button>`).join('')}</div>` : ''}
+    ${kinder.length > 1 ? `<div class="tabs" role="group" aria-label="Kind auswählen">${kinder.map((k) => `<button type="button" aria-pressed="${k.id === gewaehltesKind}" class="${k.id === gewaehltesKind ? 'aktiv' : ''}" data-kind="${k.id}">${esc(k.first_name)}</button>`).join('')}</div>` : ''}
     <a class="knopf breit" href="#/admin/wunsch/neu">Neuer Wunsch</a>
-    <div class="stack">${(ws.data || []).map(karte).join('') || '<p class="leise">Noch keine Wünsche für dieses Kind.</p>'}</div>`);
+    <div class="stack">${(ws.data || []).map(karte).join('') || '<div class="karte"><p>Noch keine Wünsche für dieses Kind.</p><p class="leise klein">Leg den ersten Wunsch an – am schnellsten, indem du einen Shop-Link einfügst.</p></div>'}</div>`);
   navEvents();
   document.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => {
     gewaehltesKind = b.dataset.kind;
@@ -175,12 +174,12 @@ async function wunschForm(id) {
       </div>
       <div class="feldgruppe">
         <label for="url">Link zum Shop</label>
-        <input id="url" name="url" class="feld" type="url" inputmode="url" placeholder="https://…" value="${esc(w.url)}">
+        <input id="url" name="url" class="feld" type="text" inputmode="url" autocomplete="off" placeholder="z. B. www.shop.de/…" value="${esc(w.url)}">
         <button class="knopf zweit klein" type="button" id="vorschau">Titel, Bild und Preis aus dem Link holen</button>
       </div>
       <div class="feldgruppe">
         <label for="bild">Bild-Adresse <span class="leise" style="font-weight:600">(optional)</span></label>
-        <input id="bild" name="bild" class="feld" type="url" inputmode="url" placeholder="Rechtsklick aufs Produktbild › Bildadresse kopieren" value="${esc(w.image_path)}">
+        <input id="bild" name="bild" class="feld" type="text" inputmode="url" autocomplete="off" placeholder="Rechtsklick aufs Produktbild › Bildadresse kopieren" value="${esc(w.image_path)}">
         <div id="bildVorschau">${safeUrl(w.image_path) ? wunschBild(w) : ''}</div>
       </div>
       <div class="feldgruppe">
@@ -228,7 +227,7 @@ async function wunschForm(id) {
     };
     if (!r) daten.event_id = f.get('event') || null;
     const res = neu ? await sb.from('wishes').insert(daten) : await sb.from('wishes').update(daten).eq('id', id);
-    if (res.error) return toast(fehlerText(res.error), true);
+    if (res.error) return formFehler(e.target, `Speichern hat nicht geklappt: ${fehlerText(res.error)}`);
     gewaehltesKind = daten.child_id;
     toast('Gespeichert');
     location.hash = '#/admin/wuensche';
@@ -305,7 +304,7 @@ async function eventsListe() {
   render(`
     ${await nav('events')}
     <a class="knopf breit" href="#/admin/event/neu">Neues Event</a>
-    <div class="stack">${evs.slice().reverse().map(karte).join('') || '<p class="leise">Noch keine Events.</p>'}</div>`);
+    <div class="stack">${evs.slice().reverse().map(karte).join('') || '<div class="karte"><p>Noch keine Events.</p><p class="leise klein">Leg ein Event an, z. B. einen Geburtstag, und ordne ihm Wünsche zu.</p></div>'}</div>`);
   navEvents();
 }
 
@@ -345,12 +344,13 @@ async function eventForm(id) {
         </select>
       </div>
       <div class="feldgruppe">
-        <div class="titel">Für wen?</div>
-        ${kinder.map((k) => `<label class="haken"><input type="checkbox" name="kinder" value="${k.id}" ${kids.has(k.id) ? 'checked' : ''}> ${esc(k.first_name)}</label>`).join('')}
+        <div class="titel" id="lblKinder">Für wen?</div>
+        ${kinder.map((k) => `<label class="haken"><input type="checkbox" name="kinder" value="${k.id}" aria-describedby="kinderFehler" ${kids.has(k.id) ? 'checked' : ''}> ${esc(k.first_name)}</label>`).join('')}
+        <p class="feld-fehler" id="kinderFehler" aria-live="polite"></p>
       </div>
       <div class="feldgruppe">
         <label for="bild">Bild-Adresse <span class="leise" style="font-weight:600">(optional, sonst Standardmotiv)</span></label>
-        <input id="bild" name="bild" class="feld" type="url" inputmode="url" placeholder="https://…" value="${esc(e.image_path)}">
+        <input id="bild" name="bild" class="feld" type="text" inputmode="url" autocomplete="off" placeholder="https://…" value="${esc(e.image_path)}">
       </div>
       <div class="feldgruppe">
         <label for="beschr">Beschreibung <span class="leise" style="font-weight:600">(optional)</span></label>
@@ -364,7 +364,9 @@ async function eventForm(id) {
     ev.preventDefault();
     const f = new FormData(ev.target);
     const gewaehlt = f.getAll('kinder');
-    if (!gewaehlt.length) return toast('Bitte mindestens ein Kind auswählen.', true);
+    const kf = document.getElementById('kinderFehler');
+    if (!gewaehlt.length) { kf.textContent = 'Bitte mindestens ein Kind auswählen.'; return; }
+    kf.textContent = '';
     const daten = {
       family_id: fam.family_id,
       title: String(f.get('titel')).trim(),
@@ -376,15 +378,15 @@ async function eventForm(id) {
     let eid = id;
     if (neu) {
       const res = await sb.from('events').insert(daten).select('id').single();
-      if (res.error) return toast(fehlerText(res.error), true);
+      if (res.error) return formFehler(ev.target, `Speichern hat nicht geklappt: ${fehlerText(res.error)}`);
       eid = res.data.id;
     } else {
       const res = await sb.from('events').update(daten).eq('id', id);
-      if (res.error) return toast(fehlerText(res.error), true);
+      if (res.error) return formFehler(ev.target, `Speichern hat nicht geklappt: ${fehlerText(res.error)}`);
       await sb.from('event_children').delete().eq('event_id', id);
     }
     const res2 = await sb.from('event_children').insert(gewaehlt.map((c) => ({ event_id: eid, child_id: c })));
-    if (res2.error) return toast(fehlerText(res2.error), true);
+    if (res2.error) return formFehler(ev.target, `Speichern hat nicht geklappt: ${fehlerText(res2.error)}`);
     toast('Gespeichert');
     location.hash = '#/admin/events';
   });
@@ -450,13 +452,14 @@ async function personen() {
             ? `<button class="knopf klein zweit" data-entsperren="${p.id}">Entsperren</button>`
             : `<button class="knopf klein rot" data-sperren="${p.id}" data-name="${esc(p.name)}">Sperren</button>`}
         </div>
+        <button class="knopf link klein" style="align-self:flex-start" data-loeschen="${p.id}" data-name="${esc(p.name)}">Person löschen</button>
       </div>`;
   };
 
   render(`
     ${await nav('personen')}
     <a class="knopf breit" href="#/admin/person/neu">Person einladen</a>
-    <div class="stack">${(ov.data || []).map(karte).join('') || '<p class="leise">Noch niemand eingeladen.</p>'}</div>`);
+    <div class="stack">${(ov.data || []).map(karte).join('') || '<div class="karte"><p>Noch niemand eingeladen.</p><p class="leise klein">Lade die erste Person ein, damit sie die Wünsche sehen und reservieren kann.</p></div>'}</div>`);
   navEvents();
 
   document.querySelectorAll('[data-neu]').forEach((b) => b.onclick = async () => {
@@ -469,6 +472,13 @@ async function personen() {
     if (!confirm(`${b.dataset.name} sperren? Der Link funktioniert dann nicht mehr.`)) return;
     const { error } = await sb.from('gifters').update({ status: 'gesperrt' }).eq('id', b.dataset.sperren);
     if (error) return toast(fehlerText(error), true);
+    personen();
+  });
+  document.querySelectorAll('[data-loeschen]').forEach((b) => b.onclick = async () => {
+    if (!confirm(`${b.dataset.name} endgültig löschen? Reservierungen und Ideen dieser Person werden ebenfalls gelöscht. Das lässt sich nicht rückgängig machen.`)) return;
+    const { error } = await sb.from('gifters').delete().eq('id', b.dataset.loeschen);
+    if (error) return toast(fehlerText(error), true);
+    toast(`${b.dataset.name} gelöscht`);
     personen();
   });
   document.querySelectorAll('[data-entsperren]').forEach((b) => b.onclick = async () => {
@@ -516,7 +526,7 @@ async function personNeu() {
     const { data, error } = await sb.rpc('admin_create_gifter', {
       p_family: fam.family_id, p_name: pname, p_role: String(f.get('rolle') || '').trim(),
     });
-    if (error) return toast(fehlerText(error), true);
+    if (error) return formFehler(e.target, `Das hat nicht geklappt: ${fehlerText(error)}`);
     linkZeigen(pname, data);
   });
 }
@@ -554,7 +564,7 @@ async function ideen() {
 
   render(`
     ${await nav('ideen')}
-    <div class="stack">${offen.map(offenKarte).join('') || '<p class="leise">Keine neuen Ideen.</p>'}</div>
+    <div class="stack">${offen.map(offenKarte).join('') || '<p class="leise">Keine neuen Ideen. Vorschläge der Schenkenden erscheinen hier.</p>'}</div>
     ${erledigt.length ? `<div class="stack"><div class="label">Bereits bewertet</div>${erledigt.map(erledigtKarte).join('')}</div>` : ''}`);
   navEvents();
 
