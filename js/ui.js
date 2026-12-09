@@ -85,7 +85,7 @@ const MOTIVE = {
   geburtstag: ['#FBEBC8', '<path d="M5 21h14v-8H5z" fill="#fff"/><path d="M5 13c2 2 4 2 7 0s5-2 7 0"/><path d="M12 13V8"/><path d="M12 4c-1 1.5-1 2.5 0 3.5 1-1 1-2 0-3.5z" fill="#F0B43C"/>'],
   einschulung: ['#DDEBE3', '<path d="M7 7l5 15 5-15z" fill="#fff"/><path d="M7 7c1-3 9-3 10 0"/><path d="M10 3l2 2 2-2"/><path d="M8.5 12h7M10 17h4"/>'],
   weihnachten: ['#DDEBE3', '<path d="M12 3l5 7h-3l4 6h-4l3 4H7l3-4H6l4-6H7z" fill="#fff"/><path d="M12 20v2"/>'],
-  ostern: ['#FBEBC8', '<ellipse cx="12" cy="13" rx="6" ry="8" fill="#fff"/><path d="M6.5 12l2.5 2 3-2 3 2 2.5-2"/>'],
+  ostern: ['#FBEBC8', '<path d="M12 2.5c-3.6 0-6.5 6-6.5 11a6.5 6.5 0 0 0 13 0c0-5-2.9-11-6.5-11z" fill="#fff"/><path d="M5.9 11.5l2 1.5 2-1.5 2 1.5 2-1.5 2 1.5 2.2-1.5" stroke="#F0B43C"/><path d="M6 15.5h12" stroke="#1F5E45"/>'],
   sonstiges: ['#DDE5F1', '<rect x="3" y="9" width="18" height="12" rx="2" fill="#fff"/><path d="M2 9h20V6.5A1.5 1.5 0 0 0 20.5 5h-17A1.5 1.5 0 0 0 2 6.5zM12 5v16"/>'],
 };
 export function eventBild(ev, gross = false) {

@@ -176,10 +176,12 @@ async function wunschForm(id) {
       <div class="feldgruppe">
         <label for="url">Link zum Shop</label>
         <input id="url" name="url" class="feld" type="url" inputmode="url" placeholder="https://…" value="${esc(w.url)}">
+        <button class="knopf zweit klein" type="button" id="vorschau">Titel, Bild und Preis aus dem Link holen</button>
       </div>
       <div class="feldgruppe">
         <label for="bild">Bild-Adresse <span class="leise" style="font-weight:600">(optional)</span></label>
         <input id="bild" name="bild" class="feld" type="url" inputmode="url" placeholder="Rechtsklick aufs Produktbild › Bildadresse kopieren" value="${esc(w.image_path)}">
+        <div id="bildVorschau">${safeUrl(w.image_path) ? wunschBild(w) : ''}</div>
       </div>
       <div class="feldgruppe">
         <div class="titel" id="lblStufe">Wie genau?</div>
@@ -207,6 +209,8 @@ async function wunschForm(id) {
       <button class="knopf gross" type="submit">Speichern</button>
       ${neu ? '' : '<button class="knopf rot" type="button" id="loeschen">Wunsch löschen</button>'}
     </form>`);
+
+  linkVorschauEinrichten(neu);
 
   document.getElementById('wForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -245,6 +249,45 @@ async function wunschForm(id) {
     toast('Reservierung gelöst');
     wunschForm(id);
   };
+}
+
+
+// Link-Vorschau: holt Titel, Bild und Preis über die Supabase-Funktion "link-vorschau"
+function linkVorschauEinrichten(neu) {
+  const url = document.getElementById('url');
+  const titel = document.getElementById('titel');
+  const bild = document.getElementById('bild');
+  const preis = document.getElementById('preis');
+  const knopf = document.getElementById('vorschau');
+  const zeigeBild = () => {
+    const u = safeUrl(bild.value);
+    document.getElementById('bildVorschau').innerHTML = u ? wunschBild({ image_path: u }) : '';
+  };
+  bild.addEventListener('input', zeigeBild);
+
+  const holen = async (still) => {
+    const adresse = safeUrl(url.value);
+    if (!adresse) { if (!still) toast('Bitte zuerst einen Link einfügen.', true); return; }
+    knopf.disabled = true;
+    knopf.textContent = 'Wird geladen …';
+    const { data, error } = await sb.functions.invoke('link-vorschau', { body: { url: adresse } });
+    knopf.disabled = false;
+    knopf.textContent = 'Titel, Bild und Preis aus dem Link holen';
+    if (error || !data || data.fehler || (!data.titel && !data.bild)) {
+      if (!still) toast('Der Shop gibt keine Vorschau her – Bild bitte von Hand eintragen.', true);
+      return;
+    }
+    if (data.titel && (!titel.value.trim() || !still)) titel.value = data.titel;
+    if (data.bild) { bild.value = data.bild; zeigeBild(); }
+    if (data.preis && !preis.value.trim()) {
+      const betrag = Number(data.preis).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      preis.value = `ca. ${betrag} ${data.waehrung === 'EUR' || !data.waehrung ? '€' : data.waehrung}`;
+    }
+    toast('Vorschau übernommen – bitte kurz prüfen');
+  };
+  knopf.addEventListener('click', () => holen(false));
+  // Bei neuen Wünschen automatisch nach dem Einfügen eines Links
+  if (neu) url.addEventListener('change', () => { if (!bild.value.trim()) holen(true); });
 }
 
 // ---------- Events ----------
@@ -493,7 +536,7 @@ async function ideen() {
       ${i.note ? `<p>„${esc(i.note)}“</p>` : ''}
       ${safeUrl(i.url) ? `<a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer" class="klein">Link ansehen</a>` : ''}
       <p class="klein" style="font-weight:700;color:${i.wants_to_give ? '#1F5E45' : '#4D5663'}">${i.wants_to_give ? 'Möchte es selbst schenken' : 'Nur als Vorschlag'}</p>
-      <div class="wahlen" role="radiogroup" aria-label="Bewertung">
+      <div class="wahlen zwei" role="radiogroup" aria-label="Bewertung">
         ${Object.entries(BEWERTUNG).map(([k, v]) => `<label class="wahl"><input type="radio" name="bewertung" value="${k}" required>${esc(v)}</label>`).join('')}
       </div>
       <label class="feldgruppe"><span class="leise klein">Kommentar an ${esc(i.gifters?.name)} (optional)</span>

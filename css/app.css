@@ -108,6 +108,7 @@ form.karte { gap: 16px; }
 .feld { width: 100%; min-height: 48px; border: 1.5px solid var(--feld); border-radius: 12px; padding: 10px 12px; font: 400 16px 'Nunito', sans-serif; color: var(--tinte); background: #fff; }
 textarea.feld { min-height: 88px; resize: vertical; }
 .wahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.wahlen.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wahl { position: relative; min-height: 48px; border: 1.5px solid var(--feld); border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px 10px; font-weight: 800; font-size: 15px; cursor: pointer; }
 .wahl input { position: absolute; opacity: 0; pointer-events: none; }
 .wahl:has(input:checked) { border: 2px solid var(--blau); background: var(--blau-hell); }
