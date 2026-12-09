@@ -2,7 +2,7 @@
 import {
   sb, esc, safeUrl, render, toast, fehlerText, datumLang, STUFEN, STUFEN_ERKLAERT, BEWERTUNG,
   icon, eventBild, wunschBild, kindIndex,
-} from './ui.js';
+} from './ui.js?v=202612091646';
 
 const LS_TOKEN = 'wk_token', LS_NAME = 'wk_name', LS_DEVICE = 'wk_device';
 

@@ -2,7 +2,7 @@
 import {
   sb, esc, safeUrl, render, toast, fehlerText, datumLang, datumKurz, zeitpunkt,
   STUFEN, BEWERTUNG, EVENT_TYPEN, icon, eventBild, wunschBild, kindIndex,
-} from './ui.js';
+} from './ui.js?v=202612091646';
 
 let fam = null;         // { family_id, display_name }
 let kinder = [];
@@ -277,13 +277,14 @@ function linkVorschauEinrichten(neu) {
       if (!still) toast('Der Shop gibt keine Vorschau her – Bild bitte von Hand eintragen.', true);
       return;
     }
-    if (data.titel && (!titel.value.trim() || !still)) titel.value = data.titel;
+    if (data.titel && !titel.value.trim()) titel.value = data.titel;
     if (data.bild) { bild.value = data.bild; zeigeBild(); }
     if (data.preis && !preis.value.trim()) {
       const betrag = Number(data.preis).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       preis.value = `ca. ${betrag} ${data.waehrung === 'EUR' || !data.waehrung ? '€' : data.waehrung}`;
     }
-    toast('Vorschau übernommen – bitte kurz prüfen');
+    toast(data.bild ? 'Vorschau übernommen – bitte kurz prüfen'
+      : 'Kein Bild gefunden – Bildadresse bitte von Hand eintragen.', !data.bild);
   };
   knopf.addEventListener('click', () => holen(false));
   // Bei neuen Wünschen automatisch nach dem Einfügen eines Links

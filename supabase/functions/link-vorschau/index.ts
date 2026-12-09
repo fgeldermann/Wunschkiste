@@ -63,13 +63,35 @@ export function auswerten(html: string, basis: string) {
 
   const titelTag = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const titel = meta(['og:title', 'twitter:title']) || ldTitel || (titelTag ? entities(titelTag[1]) : null);
-  let bild = meta(['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src']) || ldBild;
+  // Shops ohne Vorschau-Angaben (z. B. Amazon): Produktbild direkt aus der Seite
+  const erstes = (muster: RegExp[]): string | null => {
+    for (const m of muster) { const t = html.match(m); if (t && t[1]) return entities(t[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/')); }
+    return null;
+  };
+  const seitenBild = erstes([
+    /data-old-hires\s*=\s*"(https?:[^"]+)"/i,
+    /<img[^>]+id\s*=\s*"landingImage"[^>]+src\s*=\s*"(https?:[^"]+)"/i,
+    /<img[^>]+src\s*=\s*"(https?:[^"]+)"[^>]+id\s*=\s*"landingImage"/i,
+    /"hiRes"\s*:\s*"(https?:[^"]+)"/i,
+    /"large"\s*:\s*"(https?:[^"]+)"/i,
+    /<link[^>]+rel\s*=\s*"image_src"[^>]+href\s*=\s*"([^"]+)"/i,
+  ]);
+  let bild = meta(['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src']) || ldBild || seitenBild;
   if (bild) { try { bild = new URL(bild, basis).href; } catch { bild = null; } }
   const preis = meta(['product:price:amount', 'og:price:amount']) || ldPreis;
   const waehrung = meta(['product:price:currency', 'og:price:currency']) || ldWaehrung;
 
+  // Titel aufräumen: Shop-Zusätze weg, auf handliche Länge kürzen
+  let sauber = titel ? titel.replace(/\s+/g, ' ').trim() : null;
+  if (sauber) {
+    sauber = sauber.replace(/\s*[:|–-]\s*Amazon\.[a-z.]+.*$/i, '').replace(/^Amazon\.[a-z.]+\s*:\s*/i, '');
+    if (sauber.length > 90) {
+      const kurz = sauber.slice(0, 90);
+      sauber = kurz.slice(0, Math.max(kurz.lastIndexOf(' '), 40)).replace(/[\s,:;–-]+$/, '') + ' …';
+    }
+  }
   return {
-    titel: titel ? titel.replace(/\s+/g, ' ').slice(0, 160) : null,
+    titel: sauber || null,
     bild: bild && /^https?:\/\//.test(bild) ? bild : null,
     preis: preis && /^\d+([.,]\d+)?$/.test(preis.trim()) ? preis.trim().replace(',', '.') : null,
     waehrung: waehrung || null,
@@ -98,7 +120,7 @@ Deno.serve(async (req) => {
     if (!erlaubt(new URL(res.url))) return antwort({ fehler: 'Adresse nicht erlaubt' }, 400);
     if (!res.ok || !res.body) return antwort({ fehler: `Seite antwortet mit ${res.status}` }, 502);
 
-    // Höchstens 1,5 MB lesen
+    // Höchstens 3 MB lesen
     const leser = res.body.getReader();
     const dec = new TextDecoder();
     let html = '', groesse = 0;
@@ -107,7 +129,7 @@ Deno.serve(async (req) => {
       if (done) break;
       groesse += value.length;
       html += dec.decode(value, { stream: true });
-      if (groesse > 1_500_000) break;
+      if (groesse > 3_000_000) break;
     }
     leser.cancel().catch(() => {});
 

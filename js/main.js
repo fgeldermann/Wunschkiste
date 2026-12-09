@@ -1,7 +1,7 @@
 // Einstieg: entscheidet anhand der Adresse, welche Seite gezeigt wird
-import { render, icon } from './ui.js';
-import * as gifter from './gifter.js';
-import * as admin from './admin.js';
+import { render, icon } from './ui.js?v=202612091646';
+import * as gifter from './gifter.js?v=202612091646';
+import * as admin from './admin.js?v=202612091646';
 
 function willkommen() {
   render(`
